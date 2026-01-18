@@ -5,9 +5,26 @@ description: Use when completing tasks, implementing major features, or before m
 
 # Requesting Code Review
 
-Dispatch superpowers:code-reviewer subagent to catch issues before they cascade.
+Dispatch code review to catch issues before they cascade.
 
 **Core principle:** Review early, review often.
+
+## Codex Review (Default)
+
+Code reviews are automatically handled by Codex (gpt-5.2-codex) via the codex-review-loop skill.
+
+**Automatic behavior:**
+- When this skill is invoked, it automatically triggers `superpowers-codex:codex-review-loop`
+- No user prompt needed - review starts immediately
+- Iterative review→fix→review cycle (max 3 iterations)
+- ~85% cost savings compared to Claude Opus reviews
+
+**Announce at start:** "Using Codex for code review via codex-review-loop."
+
+**Fallback to Claude when:**
+- Codex unavailable
+- Review requires architectural discussion
+- After 3 failed Codex review iterations (escalation)
 
 ## When to Request Review
 
@@ -22,6 +39,23 @@ Dispatch superpowers:code-reviewer subagent to catch issues before they cascade.
 - After fixing complex bug
 
 ## How to Request
+
+### Default: Codex Review Loop (Recommended)
+
+**1. Invoke codex-review-loop skill:**
+```
+Invoke Skill: superpowers-codex:codex-review-loop
+```
+
+This automatically:
+- Gets recent changes from git
+- Sends to Codex for review
+- Iterates fix→review cycle
+- Escalates to Claude if needed
+
+### Fallback: Claude Code-Reviewer
+
+Use when Codex unavailable or for architectural discussions.
 
 **1. Get git SHAs:**
 ```bash
