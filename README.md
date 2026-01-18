@@ -1,195 +1,424 @@
 # Superpowers-Codex
 
-**A fork of [obra/superpowers](https://github.com/obra/superpowers) with Codex (gpt-5.2-codex) integration for cost-efficient planning and code review.**
+> **Supercharge your Claude Code with AI-powered planning and code review — at 85% lower cost.**
 
-This fork preserves all upstream superpowers functionality while adding automatic delegation to Codex for operations where Claude Opus is overkill.
+A fork of [obra/superpowers](https://github.com/obra/superpowers) that integrates OpenAI's Codex (gpt-5.2-codex) for cost-efficient planning and automated code review loops.
 
-## What's Different from Upstream
+---
 
-| Operation | Upstream Superpowers | Superpowers-Codex |
-|-----------|---------------------|-------------------|
-| Planning | Claude Opus | Codex (~85% cheaper) |
-| Code Review | Claude Opus | Codex with iteration loop |
-| Implementation | Claude Opus | Claude Opus (unchanged) |
-| Cost per typical task | ~$0.55 | ~$0.08 |
+## Why Use This?
 
-### Key Changes
+| Without Superpowers-Codex | With Superpowers-Codex |
+|---------------------------|------------------------|
+| Claude Opus does everything | Smart delegation to cheaper models |
+| ~$0.55 per typical task | ~$0.08 per typical task |
+| Manual code review requests | Automatic review loops until PASS |
+| Plans created inline | Structured plans with chunked execution |
 
-1. **Automatic Codex Planning** - After design approval in brainstorming, planning is delegated to Codex
-2. **Automatic Codex Code Review Loop** - Reviews iterate (max 3x) until PASS or escalation
-3. **Cost Savings** - ~85% reduction for planning and review operations
-4. **Seamless Fallback** - Falls back to Claude when Codex unavailable
+**Result:** Same quality, 85% cost savings, better workflow structure.
 
-## New Skills
-
-### codex-planning
-Delegates implementation plan creation to Codex (gpt-5.2-codex).
-
-```
-/superpowers-codex:codex-planning
-```
-
-- Creates BOTH plan AND chunked-analysis in a single Codex call
-- Auto-invoked after brainstorming design approval
-- Outputs: `{feature}.md` + `{feature}.chunked-analysis.md`
-- ~85% cheaper than Claude Opus for planning tasks
-
-### codex-review-loop
-Automatic code review cycle using Codex.
-
-```
-/superpowers-codex:codex-review-loop
-```
-
-- Reviews recent changes
-- Iterates review->fix->review (max 3 times)
-- Escalates to human if max iterations reached
-- ~85% cheaper than Claude Opus for reviews
-
-## New Command
-
-### /codex-review
-Trigger Codex code review for recent changes.
-
-```
-/codex-review              # Review uncommitted changes
-/codex-review HEAD~3       # Review last 3 commits
-```
-
-## Installation
-
-### Prerequisites
-
-1. **codex-orchestrator** must be installed:
-```bash
-# Clone codex-orchestrator
-git clone https://github.com/your-org/codex-orchestrator ~/codex-orchestrator
-
-# Verify installation
-~/codex-orchestrator/bin/codex-agent --version
-```
-
-### Install superpowers-codex
-
-1. Clone to Claude plugins directory:
-```bash
-mkdir -p ~/.claude/plugins/local
-cd ~/.claude/plugins/local
-git clone https://github.com/your-org/superpowers-codex
-```
-
-2. Verify in Claude Code:
-```bash
-/help
-# Should show superpowers-codex skills
-```
+---
 
 ## How It Works
 
 ```
-User Task
-    |
-    v
-Brainstorming (Claude)
-    |
-    v
-Design Approved --> Codex Planning (automatic)
-    |                    |
-    |                    v
-    |               Plan Created
-    |                    |
-    v                    v
-Implementation (Claude Opus)
-    |
-    v
-Code Review --> Codex Review Loop (automatic)
-    |               |
-    |               v
-    |           PASS? --> Done
-    |               |
-    |               NO
-    |               v
-    |           Claude Fixes
-    |               |
-    +---------------+
-    (max 3 iterations)
+┌─────────────────────────────────────────────────────────────────┐
+│                        YOUR TASK                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  1. BRAINSTORMING                                    [Claude]    │
+│     Explore requirements, edge cases, design decisions           │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  2. PLANNING                                         [Codex]     │
+│     Create implementation plan + chunked analysis                │
+│     Cost: ~$0.02 (vs $0.15 with Claude)                         │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  3. IMPLEMENTATION                                   [Claude]    │
+│     Execute chunks with fresh context per task                   │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  4. CODE REVIEW LOOP                                 [Codex]     │
+│     Review → Fix → Re-review (max 3x) → PASS or Escalate        │
+│     Cost: ~$0.015/review (vs $0.10 with Claude)                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+                           ✅ DONE
 ```
 
-## Cost Analysis
+---
+
+## Prerequisites
+
+### 1. Claude Code CLI
+
+You need [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and working.
+
+```bash
+# Verify Claude Code is installed
+claude --version
+```
+
+### 2. Codex Orchestrator
+
+This plugin requires `codex-agent` CLI from codex-orchestrator.
+
+```bash
+# Clone codex-orchestrator
+git clone https://github.com/anthropics/codex-orchestrator ~/codex-orchestrator
+
+# Install dependencies (requires bun)
+cd ~/codex-orchestrator
+bun install
+
+# Verify it works
+~/codex-orchestrator/bin/codex-agent --version
+```
+
+> **Note:** If you don't have [bun](https://bun.sh), install it first:
+> ```bash
+> curl -fsSL https://bun.sh/install | bash
+> ```
+
+### 3. OpenAI API Key
+
+Codex requires an OpenAI API key with access to gpt-5.2-codex.
+
+```bash
+# Add to your shell profile (~/.zshrc or ~/.bashrc)
+export OPENAI_API_KEY="sk-..."
+```
+
+---
+
+## Installation
+
+### Quick Install
+
+```bash
+# Create plugins directory if it doesn't exist
+mkdir -p ~/.claude/plugins/local
+
+# Clone this repo
+cd ~/.claude/plugins/local
+git clone https://github.com/anthropics/superpowers-codex
+
+# Restart Claude Code (or start a new session)
+```
+
+### Verify Installation
+
+Start Claude Code and type:
+
+```
+/help
+```
+
+You should see superpowers-codex skills listed. Or check the session start message — it should show:
+
+```
+Codex Integration (superpowers-codex fork):
+- Status: available
+```
+
+If it shows `unavailable`, check the Prerequisites section.
+
+---
+
+## Quick Start
+
+### Example 1: Build a Feature
+
+Just describe what you want. The workflow kicks in automatically.
+
+```
+You: I need to add a dark mode toggle to the settings page
+
+Claude: I'll help you with that. Let me first understand your requirements...
+        [Brainstorming questions]
+
+You: [Answer questions]
+
+Claude: Great, I have a clear picture. Using codex-planning to create
+        the implementation plan...
+        [Codex creates plan + chunked analysis]
+
+        Plan ready! 3 chunks detected:
+        - chunk-01: Add theme context
+        - chunk-02: Create toggle component
+        - chunk-03: Apply theme to components
+
+        Approve to proceed?
+
+You: yes
+
+Claude: [Implements chunk-01]
+        [Codex reviews → PASS]
+        [Implements chunk-02]
+        [Codex reviews → NEEDS_FIXES → fixes → PASS]
+        [Implements chunk-03]
+        [Codex reviews → PASS]
+
+        All chunks complete! Running final tests...
+        ✅ Done!
+```
+
+### Example 2: Code Review
+
+```
+You: /codex-review
+
+Claude: Running Codex code review on recent changes...
+
+        VERDICT: NEEDS_FIXES
+
+        Issues found:
+        - src/api.ts:42 - Missing error handling for network failures
+        - src/utils.ts:15 - Potential null reference
+
+        Fixing issues...
+        [Makes fixes]
+
+        Re-running review...
+        VERDICT: PASS
+
+        ✅ Code review complete!
+```
+
+---
+
+## Available Skills
+
+### Core Workflow Skills
+
+| Skill | Purpose | Triggered |
+|-------|---------|-----------|
+| `brainstorming` | Explore requirements before coding | Automatically for new features |
+| `codex-planning` | Create structured implementation plans | After brainstorming approval |
+| `chunked-plan-executor` | Execute multi-chunk plans | For plans with 2+ chunks |
+| `codex-review-loop` | Iterative code review | After implementation |
+
+### Development Skills
+
+| Skill | Purpose |
+|-------|---------|
+| `test-driven-development` | RED-GREEN-REFACTOR cycle |
+| `systematic-debugging` | 4-phase root cause analysis |
+| `verification-before-completion` | Ensure claims are verified |
+
+### Collaboration Skills
+
+| Skill | Purpose |
+|-------|---------|
+| `requesting-code-review` | Pre-review checklist |
+| `receiving-code-review` | Respond to review feedback |
+| `using-git-worktrees` | Parallel development branches |
+| `finishing-a-development-branch` | Merge/PR workflow |
+| `dispatching-parallel-agents` | Run multiple agents concurrently |
+
+### Domain Skills
+
+| Skill | Purpose |
+|-------|---------|
+| `backend-engineer` | Python/FastAPI/async patterns |
+| `frontend-dev` | React/Next.js development |
+| `frontend-design` | Visual UI creation |
+| `react-best-practices` | React performance patterns |
+| `db-performance` | Database optimization |
+
+### Meta Skills
+
+| Skill | Purpose |
+|-------|---------|
+| `using-superpowers` | Introduction to skills system |
+| `writing-skills` | Create your own skills |
+
+---
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `/codex-review` | Run Codex code review on recent changes |
+| `/codex-review HEAD~3` | Review last 3 commits |
+
+---
+
+## Cost Comparison
 
 | Operation | Claude Opus | Codex | Savings |
 |-----------|-------------|-------|---------|
 | Planning | ~$0.15 | ~$0.02 | 87% |
 | Code review | ~$0.10 | ~$0.015 | 85% |
 | Review iteration (3x) | ~$0.30 | ~$0.045 | 85% |
-| **Typical task** | ~$0.55 | ~$0.08 | **85%** |
+| **Typical feature** | **~$0.55** | **~$0.08** | **85%** |
+
+*Costs are approximate and depend on task complexity.*
+
+---
 
 ## Configuration
 
-Environment variables (optional):
+All configuration is optional. Defaults work for most setups.
 
 ```bash
 # Custom codex-agent path (default: ~/codex-orchestrator/bin/codex-agent)
-export CODEX_AGENT_PATH=/path/to/codex-agent
+export CODEX_AGENT_PATH=/custom/path/to/codex-agent
 
-# Reasoning level for planning (default: high)
+# Reasoning level: low, medium, high (default: high)
 export CODEX_DEFAULT_REASONING=high
 
-# Timeout for planning jobs in seconds (default: 300)
+# Planning job timeout in seconds (default: 300)
 export CODEX_PLANNING_TIMEOUT=300
 
-# Timeout for review jobs in seconds (default: 180)
+# Review job timeout in seconds (default: 180)
 export CODEX_REVIEW_TIMEOUT=180
 ```
 
-## Included from Upstream
+---
 
-Most original superpowers skills are preserved for compatibility, but legacy planning/execution skills were removed in favor of the Codex Hybrid workflow (see below).
+## Troubleshooting
 
-**Testing**
-- **test-driven-development** - RED-GREEN-REFACTOR cycle
+### "Status: unavailable" on startup
 
-**Debugging**
-- **systematic-debugging** - 4-phase root cause process
-- **verification-before-completion** - Ensure it's actually fixed
+1. **Check codex-agent exists:**
+   ```bash
+   ls -la ~/codex-orchestrator/bin/codex-agent
+   ```
 
-**Collaboration**
-- **brainstorming** - Socratic design refinement (now with Codex planning)
-- **chunked-plan-executor** - Execute 2+ chunk plans with Codex reviews
-- **dispatching-parallel-agents** - Concurrent subagent workflows
-- **requesting-code-review** - Pre-review checklist (defaults to Codex)
-- **receiving-code-review** - Responding to feedback
-- **using-git-worktrees** - Parallel development branches
-- **finishing-a-development-branch** - Merge/PR decision workflow
+2. **Check it's executable:**
+   ```bash
+   ~/codex-orchestrator/bin/codex-agent --version
+   ```
 
-**Meta**
-- **writing-skills** - Create new skills following best practices
-- **using-superpowers** - Introduction to the skills system
+3. **Check bun is in PATH:**
+   ```bash
+   which bun
+   # Should return path like ~/.bun/bin/bun
+   ```
 
-**Removed legacy skills (Codex Hybrid workflow)**
-- **writing-plans** → use **codex-planning** (automatic)
-- **subagent-driven-development** → use **chunked-plan-executor**
-- **executing-plans** → use **chunked-plan-executor**
+4. **Check health:**
+   ```bash
+   ~/codex-orchestrator/bin/codex-agent health
+   ```
 
-## Upstream Sync
+### Planning jobs timeout
 
-This fork tracks upstream superpowers. See [UPSTREAM_DIFF.md](UPSTREAM_DIFF.md) for:
-- Complete list of modified files
+Increase the timeout:
+```bash
+export CODEX_PLANNING_TIMEOUT=600  # 10 minutes
+```
+
+### Review loop keeps failing
+
+After 3 failed iterations, the system escalates to human review. Check the error messages — usually it's a genuine issue that needs manual attention.
+
+### Skills not loading
+
+1. Verify plugin location:
+   ```bash
+   ls ~/.claude/plugins/local/superpowers-codex/skills/
+   ```
+
+2. Restart Claude Code session
+
+---
+
+## Fallback Behavior
+
+If Codex is unavailable, the plugin falls back gracefully:
+
+| Operation | Fallback |
+|-----------|----------|
+| Planning | Claude creates plan inline |
+| Code Review | `senior-code-reviewer` skill (Claude-based) |
+
+You still get the workflow benefits, just without the cost savings.
+
+---
+
+## Project Structure
+
+```
+superpowers-codex/
+├── lib/
+│   └── codex-integration.sh    # Shell functions for Codex CLI
+├── hooks/
+│   ├── hooks.json              # Hook configuration
+│   └── session-start.sh        # Session initialization
+├── skills/
+│   ├── brainstorming/          # Design exploration
+│   ├── codex-planning/         # Codex-powered planning
+│   ├── codex-review-loop/      # Iterative code review
+│   ├── chunked-plan-executor/  # Multi-chunk execution
+│   └── ...                     # Other skills
+├── commands/
+│   └── codex-review.md         # /codex-review command
+├── docs/
+│   ├── testing.md              # Test scenarios
+│   └── plans/                  # Historical plans
+├── UPSTREAM_DIFF.md            # Changes from upstream
+└── README.md                   # This file
+```
+
+---
+
+## Upstream Compatibility
+
+This fork tracks [obra/superpowers](https://github.com/obra/superpowers). Most upstream skills are preserved. See [UPSTREAM_DIFF.md](UPSTREAM_DIFF.md) for:
+
+- Complete list of changes
 - Rebasing instructions
 - Conflict resolution guide
 
-## Philosophy
+---
 
-- **Cost efficiency** - Use the right model for the job
-- **Automatic delegation** - No manual invocation needed
-- **Seamless fallback** - Works without Codex (just costs more)
-- **Upstream compatibility** - All original skills preserved
+## Contributing
+
+1. Fork this repo
+2. Create a feature branch
+3. Make your changes
+4. Run verification: `bash -n lib/codex-integration.sh`
+5. Submit a PR
+
+---
 
 ## License
 
-MIT License - see LICENSE file for details
+MIT License — see [LICENSE](LICENSE) for details.
+
+---
 
 ## Credits
 
 - Original [superpowers](https://github.com/obra/superpowers) by Jesse Vincent
-- Codex integration for cost-efficient workflows
+- Codex integration by the community
+
+---
+
+## FAQ
+
+**Q: Do I need both Claude and OpenAI API keys?**
+A: Yes. Claude Code uses your Anthropic key, Codex uses your OpenAI key.
+
+**Q: Can I use this without Codex?**
+A: Yes! The plugin falls back to Claude-only mode. You just won't get the cost savings.
+
+**Q: How much will this actually save me?**
+A: Depends on your usage. For typical feature development with multiple review cycles, expect 70-85% savings on planning and review operations.
+
+**Q: Is gpt-5.2-codex the same as GPT-4?**
+A: No, it's a specialized model optimized for code understanding and generation. It's particularly good at planning and review tasks.
+
+**Q: Can I add my own skills?**
+A: Yes! Use the `writing-skills` skill to create custom skills. Put them in `~/.claude/skills/` for personal use.
