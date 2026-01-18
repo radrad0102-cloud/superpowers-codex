@@ -17,6 +17,23 @@ Assume they are a skilled developer, but know almost nothing about our toolset o
 
 **Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
 
+## Codex Delegation (Default)
+
+By default, plan creation is delegated to Codex (gpt-5.2-codex) for cost efficiency (~85% savings).
+
+**Automatic flow:**
+1. Requirements gathered
+2. Codex creates the plan via codex-agent
+3. Plan presented for review
+4. Claude executes the approved plan
+
+**Fallback to Claude when:**
+- Interactive refinement needed
+- Codex unavailable
+- Complex architectural decisions requiring dialogue
+
+To use Codex planning explicitly: invoke `superpowers-codex:codex-planning` skill.
+
 ## Bite-Sized Task Granularity
 
 **Each step is one action (2-5 minutes):**
@@ -88,6 +105,8 @@ git commit -m "feat: add specific feature"
 ```
 
 ## Remember
+- Delegate to Codex for initial plan creation
+- Use Claude for interactive refinement only
 - Exact file paths always
 - Complete code in plan (not "add validation")
 - Exact commands with expected output
