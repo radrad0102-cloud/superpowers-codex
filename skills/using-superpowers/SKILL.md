@@ -82,6 +82,37 @@ When multiple skills could apply, use this order:
 
 The skill itself tells you which.
 
+## Codex Integration
+
+This fork integrates Codex (gpt-5.2-codex) for cost-efficient planning and code review.
+
+### Automatic Codex Usage
+
+| Task | Handled By | Skill |
+|------|-----------|-------|
+| Implementation planning | Codex | `superpowers-codex:codex-planning` |
+| Code review | Codex | `superpowers-codex:codex-review-loop` |
+| Implementation | Claude Opus | (no change) |
+
+### Cost Savings
+
+| Operation | Claude Opus | Codex | Savings |
+|-----------|-------------|-------|---------|
+| Planning | ~$0.15 | ~$0.02 | 87% |
+| Code review | ~$0.10 | ~$0.015 | 85% |
+| Review iteration (3x) | ~$0.30 | ~$0.045 | 85% |
+| **Typical task** | ~$0.55 | ~$0.08 | **85%** |
+
+### How It Works
+
+1. **Brainstorming** → After design approval → **Codex planning** (automatic)
+2. **Implementation** → Claude Opus (unchanged)
+3. **Code review** → **Codex review-loop** (automatic, max 3 iterations)
+4. **Fixes** → Claude Opus implements fixes
+5. **Re-review** → Codex (until PASS or escalate)
+
+No manual invocation needed - Codex is used automatically where appropriate.
+
 ## User Instructions
 
 Instructions say WHAT, not HOW. "Add X" or "Fix Y" doesn't mean skip workflows.
