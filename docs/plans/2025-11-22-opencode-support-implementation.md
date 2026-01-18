@@ -1,6 +1,10 @@
 # OpenCode Support Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+> ⚠️ **DEPRECATED:** This is a historical plan document. The referenced skill
+> `superpowers:executing-plans` has been removed. For multi-chunk plans, use
+> `superpowers-codex:chunked-plan-executor` instead.
+
+> **For Claude:** ~~REQUIRED SUB-SKILL: Use superpowers:executing-plans~~ → Use `chunked-plan-executor` for 2+ chunks.
 
 **Goal:** Add full superpowers support for OpenCode.ai with a native JavaScript plugin that shares core functionality with the existing Codex implementation.
 

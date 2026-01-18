@@ -13,7 +13,13 @@ export PATH="${HOME}/.bun/bin:${PATH}"
 
 CODEX_AGENT_PATH="${HOME}/codex-orchestrator/bin/codex-agent"
 codex_status="unavailable"
-if [[ -x "$CODEX_AGENT_PATH" ]] && "$CODEX_AGENT_PATH" health &>/dev/null; then
+codex_status_detail=""
+
+if [[ ! -x "$CODEX_AGENT_PATH" ]]; then
+    codex_status_detail=" (binary not found at $CODEX_AGENT_PATH)"
+elif ! "$CODEX_AGENT_PATH" health &>/dev/null; then
+    codex_status_detail=" (health check failed - check codex-orchestrator)"
+else
     codex_status="available"
 fi
 
@@ -54,7 +60,7 @@ cat <<EOF
 {
   "hookSpecificOutput": {
     "hookEventName": "SessionStart",
-    "additionalContext": "<EXTREMELY_IMPORTANT>\nYou have superpowers.\n\n**Below is the full content of your 'superpowers:using-superpowers' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n${using_superpowers_escaped}\n\n**Codex Integration (superpowers-codex fork):**\n- Status: ${codex_status}\n- Planning: Use superpowers-codex:codex-planning (gpt-5.2-codex, ~85% cheaper)\n- Code Review: Use superpowers-codex:codex-review-loop (automatic iterations)\n- Implementation: Use Claude Opus (current session)\n${warning_escaped}\n</EXTREMELY_IMPORTANT>"
+    "additionalContext": "<EXTREMELY_IMPORTANT>\nYou have superpowers.\n\n**Below is the full content of your 'superpowers:using-superpowers' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n${using_superpowers_escaped}\n\n**Codex Integration (superpowers-codex fork):**\n- Status: ${codex_status}${codex_status_detail}\n- Planning: Use superpowers-codex:codex-planning (gpt-5.2-codex, ~85% cheaper)\n- Code Review: Use superpowers-codex:codex-review-loop (automatic iterations)\n- Implementation: Use Claude Opus (current session)\n${warning_escaped}\n</EXTREMELY_IMPORTANT>"
   }
 }
 EOF

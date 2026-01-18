@@ -65,6 +65,8 @@ These skills are local additions, not present in upstream superpowers:
 | File | Reason |
 |------|--------|
 | `skills/executing-plans/SKILL.md` | Redundant - chunked-plan-executor handles 2+ chunks, 1 chunk executes directly |
+| `skills/writing-plans/SKILL.md` | Replaced by codex-planning with automatic Codex delegation |
+| `skills/subagent-driven-development/SKILL.md` | Replaced by chunked-plan-executor with Codex review loop |
 
 ### Modified Files
 
@@ -73,7 +75,6 @@ These skills are local additions, not present in upstream superpowers:
 | `.claude-plugin/marketplace.json` | Name remains `superpowers` for compatibility |
 | `hooks/session-start.sh` | Added Codex availability check and status injection |
 | `skills/brainstorming/SKILL.md` | Auto-invoke codex-planning, updated execution flow |
-| `skills/writing-plans/SKILL.md` | Codex delegation, removed executing-plans references |
 | `skills/requesting-code-review/SKILL.md` | Default to codex-review-loop for code reviews |
 | `skills/using-superpowers/SKILL.md` | Added Codex integration docs and cost savings table |
 | `skills/codex-planning/SKILL.md` | v4.0: Creates plan + analysis in single call |
@@ -146,26 +147,6 @@ Added to "After the Design" section:
 - After design approval, use superpowers-codex:codex-planning skill
 - Codex (gpt-5.2-codex) creates the plan (~85% cheaper than Opus)
 - No user prompt needed - this is automatic
-```
-
-### skills/writing-plans/SKILL.md (MODIFIED)
-
-Added "Codex Delegation (Default)" section:
-```markdown
-## Codex Delegation (Default)
-
-By default, plan creation is delegated to Codex (gpt-5.2-codex) for cost efficiency (~85% savings).
-
-**Automatic flow:**
-1. Requirements gathered
-2. Codex creates the plan via codex-agent
-3. Plan presented for review
-4. Claude executes the approved plan
-
-**Fallback to Claude when:**
-- Interactive refinement needed
-- Codex unavailable
-- Complex architectural decisions requiring dialogue
 ```
 
 ### skills/requesting-code-review/SKILL.md (MODIFIED)

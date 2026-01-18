@@ -123,6 +123,21 @@ Issues found that must be addressed:
 VERDICT: [PASS or NEEDS_FIXES]
 ```
 
+**Hard requirement:** The **final line** must be exactly:
+
+```
+VERDICT: PASS
+```
+
+or
+
+```
+VERDICT: NEEDS_FIXES
+```
+
+If uncertain, choose **NEEDS_FIXES** and list the missing info or risks.
+```
+
 ## Iteration Logic
 
 ```python
@@ -171,7 +186,9 @@ fi
 GIT_DIFF=$(git diff HEAD~1 --no-color 2>/dev/null || git diff --cached --no-color)
 
 # Start review job
-REVIEW_PROMPT="Review the following code changes for quality and correctness:
+REVIEW_PROMPT="Review the following code changes for quality and correctness.
+You MUST end with a single final line: VERDICT: PASS or VERDICT: NEEDS_FIXES.
+If uncertain, choose NEEDS_FIXES and list missing info/risks.
 
 $GIT_DIFF
 

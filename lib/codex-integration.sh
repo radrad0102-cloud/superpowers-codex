@@ -40,6 +40,10 @@ codex__trap_setup() {
 
 # Restore traps after workflow run
 codex__trap_restore() {
+    # Clear current traps first
+    trap - EXIT INT TERM
+
+    # Restore previous traps (or no-op if empty)
     if [[ -n "$CODEX__PREV_EXIT_TRAP" ]]; then
         eval "$CODEX__PREV_EXIT_TRAP"
     fi
@@ -49,6 +53,11 @@ codex__trap_restore() {
     if [[ -n "$CODEX__PREV_TERM_TRAP" ]]; then
         eval "$CODEX__PREV_TERM_TRAP"
     fi
+
+    # Reset storage
+    CODEX__PREV_EXIT_TRAP=""
+    CODEX__PREV_INT_TRAP=""
+    CODEX__PREV_TERM_TRAP=""
 }
 
 # Check if codex-agent is available
@@ -96,7 +105,7 @@ codex_start_review() {
 
     "$CODEX_AGENT_PATH" start "$prompt" \
         -r "$CODEX_DEFAULT_REASONING" \
-        -f "*.py" -f "*.js" -f "*.jsx" -f "*.html" -f "*.css" \
+        -f "*.py" -f "*.js" -f "*.jsx" -f "*.ts" -f "*.tsx" -f "*.html" -f "*.css" \
         -d "$workdir" 2>&1 | awk '/Job started:/ {print $3; exit}'
 }
 
@@ -140,6 +149,11 @@ codex_wait_for_job() {
         fi
 
         if [[ "$status" == *"Status: running"* || "$status" == *"Status: pending"* ]]; then
+            # Warn when approaching timeout (last 30 seconds)
+            local remaining=$((timeout - elapsed))
+            if [[ $remaining -le 30 && $remaining -gt 0 ]]; then
+                echo "WARNING: Job $job_id approaching timeout (${elapsed}s / ${timeout}s)" >&2
+            fi
             sleep "$interval"
             elapsed=$((elapsed + interval))
             continue
