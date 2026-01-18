@@ -39,10 +39,16 @@ Start by understanding the current project context, then ask questions one at a 
 - Use elements-of-style:writing-clearly-and-concisely skill if available
 - Commit the design document to git
 
+**Planning (automatic):**
+- After design approval, use superpowers-codex:codex-planning skill
+- Codex (gpt-5.2-codex) creates the plan (~85% cheaper than Opus)
+- No user prompt needed - this is automatic
+
 **Implementation (if continuing):**
+- Planning is handled by Codex via superpowers-codex:codex-planning (auto-invoked above)
 - Ask: "Ready to set up for implementation?"
 - Use superpowers:using-git-worktrees to create isolated workspace
-- Use superpowers:writing-plans to create detailed implementation plan
+- Execute the Codex-generated plan with superpowers:executing-plans
 
 ## Key Principles
 
