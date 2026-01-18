@@ -8,9 +8,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # CODEX-FORK: Check codex-agent availability
+# Ensure bun is in PATH (required for codex-agent)
+export PATH="${HOME}/.bun/bin:${PATH}"
+
 CODEX_AGENT_PATH="${HOME}/codex-orchestrator/bin/codex-agent"
 codex_status="unavailable"
-if [[ -x "$CODEX_AGENT_PATH" ]]; then
+if [[ -x "$CODEX_AGENT_PATH" ]] && "$CODEX_AGENT_PATH" health &>/dev/null; then
     codex_status="available"
 fi
 

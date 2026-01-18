@@ -11,6 +11,9 @@
 set -euo pipefail
 
 # Configuration
+# Ensure bun is in PATH (required for codex-agent)
+export PATH="${HOME}/.bun/bin:${PATH}"
+
 CODEX_AGENT_PATH="${CODEX_AGENT_PATH:-${HOME}/codex-orchestrator/bin/codex-agent}"
 CODEX_DEFAULT_REASONING="${CODEX_DEFAULT_REASONING:-high}"
 CODEX_PLANNING_TIMEOUT="${CODEX_PLANNING_TIMEOUT:-300}"
