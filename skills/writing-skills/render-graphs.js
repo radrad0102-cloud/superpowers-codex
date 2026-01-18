@@ -93,8 +93,8 @@ function main() {
     console.error('  --combine    Combine all diagrams into one SVG');
     console.error('');
     console.error('Example:');
-    console.error('  ./render-graphs.js ../subagent-driven-development');
-    console.error('  ./render-graphs.js ../subagent-driven-development --combine');
+    console.error('  ./render-graphs.js ../chunked-plan-executor');
+    console.error('  ./render-graphs.js ../chunked-plan-executor --combine');
     process.exit(1);
   }
 

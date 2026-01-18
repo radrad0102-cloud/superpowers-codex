@@ -4,11 +4,31 @@ This file tracks all changes from upstream superpowers for easy rebasing.
 
 **Base version:** 4.0.3
 **Fork created:** 2026-01-18
+**Fork version:** 4.0 (unified planning)
 **Upstream repo:** https://github.com/obra/superpowers
 
 ## Purpose
 
 This fork integrates Codex (gpt-5.2-codex) for cost-efficient planning and code review while preserving Claude Opus for implementation. Approximately 85% cost savings on planning and review operations.
+
+## Planning Flow (v4.0)
+
+```
+brainstorming → codex-planning → chunked-plan-executor (2+ chunks)
+                     │                      │
+                     │                      └─► Codex review-loop
+                     │
+                     └─► Creates BOTH plan.md + .chunked-analysis.md
+                         (single Codex call, no separate analysis phase)
+
+1 chunk → execute directly (no executor needed)
+```
+
+**Key changes in v4.0:**
+- `codex-planning` creates plan + chunked analysis in ONE Codex call
+- `chunked-plan-executor` skips Phase 1 (analysis already done)
+- `executing-plans` REMOVED (redundant, chunked-plan-executor handles 2+ chunks)
+- Reviews use `codex-review-loop` for cost efficiency
 
 ## Files Changed
 
@@ -21,16 +41,43 @@ This fork integrates Codex (gpt-5.2-codex) for cost-efficient planning and code 
 | `skills/codex-review-loop/SKILL.md` | Iterative code review skill with Codex |
 | `commands/codex-review.md` | `/codex-review` command definition |
 
+### Added Domain Skills (not in upstream)
+
+These skills are local additions, not present in upstream superpowers:
+
+| Skill | Purpose |
+|-------|---------|
+| `agent-browser` | Browser automation for UI testing |
+| `backend-engineer` | Python/FastAPI/async backend development |
+| `chunked-plan-executor` | Execute multi-chunk plans with review gates |
+| `db-performance` | Database query optimization |
+| `docs-auditor` | Documentation quality auditing |
+| `frontend-design` | Visual UI creation and design |
+| `frontend-dev` | React/Next.js/TypeScript frontend |
+| `react-best-practices` | React-specific patterns and practices |
+| `senior-code-reviewer` | Deep code review (Claude fallback) |
+| `ui-skills` | UI development constraints |
+| `ux-reviewer` | Accessibility and UX auditing |
+| `web-design-guidelines` | Web design standards |
+
+### Removed Files
+
+| File | Reason |
+|------|--------|
+| `skills/executing-plans/SKILL.md` | Redundant - chunked-plan-executor handles 2+ chunks, 1 chunk executes directly |
+
 ### Modified Files
 
 | File | Changes |
 |------|---------|
 | `.claude-plugin/marketplace.json` | Name remains `superpowers` for compatibility |
 | `hooks/session-start.sh` | Added Codex availability check and status injection |
-| `skills/brainstorming/SKILL.md` | Auto-invoke codex-planning after design approval |
-| `skills/writing-plans/SKILL.md` | Added Codex delegation as default, fallback to Claude |
+| `skills/brainstorming/SKILL.md` | Auto-invoke codex-planning, updated execution flow |
+| `skills/writing-plans/SKILL.md` | Codex delegation, removed executing-plans references |
 | `skills/requesting-code-review/SKILL.md` | Default to codex-review-loop for code reviews |
 | `skills/using-superpowers/SKILL.md` | Added Codex integration docs and cost savings table |
+| `skills/codex-planning/SKILL.md` | v4.0: Creates plan + analysis in single call |
+| `skills/chunked-plan-executor/SKILL.md` | v4.0: Expects pre-analyzed plan, skips Phase 1 |
 | `README.md` | Complete rewrite for fork documentation |
 | `UPSTREAM_DIFF.md` | This file - tracks all changes |
 
@@ -48,12 +95,14 @@ Shell library providing functions:
 - `codex_run_planning()` - Complete planning workflow
 - `codex_run_review()` - Complete review workflow
 
-### skills/codex-planning/SKILL.md (NEW)
+### skills/codex-planning/SKILL.md (NEW, v4.0)
 
-- Planning prompt template with structured output format
-- Chunk-based plan structure with dependencies
+- Creates BOTH plan AND chunked-analysis in single Codex call
+- Uses `---CHUNKED-ANALYSIS---` separator in output
+- Outputs two files: `{feature}.md` + `{feature}.chunked-analysis.md`
 - Auto-invoked from brainstorming skill
-- Execution handoff options (subagent vs parallel session)
+- Execution handoff: 1 chunk = direct, 2+ chunks = chunked-plan-executor
+- Includes skill detection and complexity classification rules
 
 ### skills/codex-review-loop/SKILL.md (NEW)
 
@@ -178,12 +227,13 @@ git rebase upstream/main
 ### Conflict Resolution
 
 1. **New files** (lib/, skills/codex-*, commands/codex-*): Always keep ours
-2. **hooks/session-start.sh**: Keep Codex availability check (lines 10-15) and output modification
-3. **skills/brainstorming/SKILL.md**: Keep "Planning (automatic)" section
-4. **skills/writing-plans/SKILL.md**: Keep "Codex Delegation" section
-5. **skills/requesting-code-review/SKILL.md**: Keep "Codex Review (Default)" section
-6. **skills/using-superpowers/SKILL.md**: Keep "Codex Integration" section
-7. **README.md**: Regenerate from scratch (our version is completely different)
+2. **Domain skills** (agent-browser, backend-engineer, chunked-plan-executor, db-performance, docs-auditor, frontend-design, frontend-dev, react-best-practices, senior-code-reviewer, ui-skills, ux-reviewer, web-design-guidelines): Always keep ours - these don't exist in upstream
+3. **hooks/session-start.sh**: Keep Codex availability check (lines 10-15) and output modification
+4. **skills/brainstorming/SKILL.md**: Keep "Planning (automatic)" section
+5. **skills/writing-plans/SKILL.md**: Keep "Codex Delegation" section
+6. **skills/requesting-code-review/SKILL.md**: Keep "Codex Review (Default)" section
+7. **skills/using-superpowers/SKILL.md**: Keep "Codex Integration" section
+8. **README.md**: Regenerate from scratch (our version is completely different)
 
 ### Post-Rebase Verification
 

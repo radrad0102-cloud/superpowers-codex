@@ -29,8 +29,9 @@ Delegates implementation plan creation to Codex (gpt-5.2-codex).
 /superpowers-codex:codex-planning
 ```
 
-- Creates structured plans with chunks, dependencies, acceptance criteria
+- Creates BOTH plan AND chunked-analysis in a single Codex call
 - Auto-invoked after brainstorming design approval
+- Outputs: `{feature}.md` + `{feature}.chunked-analysis.md`
 - ~85% cheaper than Claude Opus for planning tasks
 
 ### codex-review-loop
@@ -143,7 +144,7 @@ export CODEX_REVIEW_TIMEOUT=180
 
 ## Included from Upstream
 
-All original superpowers skills are preserved:
+Most original superpowers skills are preserved for compatibility, but legacy planning/execution skills were removed in favor of the Codex Hybrid workflow (see below).
 
 **Testing**
 - **test-driven-development** - RED-GREEN-REFACTOR cycle
@@ -154,18 +155,21 @@ All original superpowers skills are preserved:
 
 **Collaboration**
 - **brainstorming** - Socratic design refinement (now with Codex planning)
-- **writing-plans** - Detailed implementation plans (delegates to Codex)
-- **executing-plans** - Batch execution with checkpoints
+- **chunked-plan-executor** - Execute 2+ chunk plans with Codex reviews
 - **dispatching-parallel-agents** - Concurrent subagent workflows
 - **requesting-code-review** - Pre-review checklist (defaults to Codex)
 - **receiving-code-review** - Responding to feedback
 - **using-git-worktrees** - Parallel development branches
 - **finishing-a-development-branch** - Merge/PR decision workflow
-- **subagent-driven-development** - Fast iteration with two-stage review
 
 **Meta**
 - **writing-skills** - Create new skills following best practices
 - **using-superpowers** - Introduction to the skills system
+
+**Removed legacy skills (Codex Hybrid workflow)**
+- **writing-plans** → use **codex-planning** (automatic)
+- **subagent-driven-development** → use **chunked-plan-executor**
+- **executing-plans** → use **chunked-plan-executor**
 
 ## Upstream Sync
 

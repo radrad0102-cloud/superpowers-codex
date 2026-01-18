@@ -40,15 +40,14 @@ Start by understanding the current project context, then ask questions one at a 
 - Commit the design document to git
 
 **Planning (automatic):**
-- After design approval, use superpowers-codex:codex-planning skill
-- Codex (gpt-5.2-codex) creates the plan (~85% cheaper than Opus)
-- No user prompt needed - this is automatic
+- After design approval, invoke `codex-planning` skill
+- Codex creates BOTH the plan AND chunked analysis in one call (~85% cheaper)
+- Outputs: `{feature}.md` + `{feature}.chunked-analysis.md`
 
-**Implementation (if continuing):**
-- Planning is handled by Codex via superpowers-codex:codex-planning (auto-invoked above)
-- Ask: "Ready to set up for implementation?"
-- Use superpowers:using-git-worktrees to create isolated workspace
-- Execute the Codex-generated plan with superpowers:executing-plans
+**Execution:**
+- **1 chunk:** Execute directly (no special skill needed)
+- **2+ chunks:** Use `chunked-plan-executor` (reads the analysis, executes sequentially)
+- Optional: Use `using-git-worktrees` for isolated workspace first
 
 ## Key Principles
 

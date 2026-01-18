@@ -6,6 +6,7 @@
 #   source codex-integration.sh
 #   codex_is_available
 #   codex_run_planning "Create a REST API for user management"
+#   codex_run_plan_validation "<plan text>"
 #   codex_run_review "Review this code for security issues"
 
 set -euo pipefail
@@ -18,6 +19,37 @@ CODEX_AGENT_PATH="${CODEX_AGENT_PATH:-${HOME}/codex-orchestrator/bin/codex-agent
 CODEX_DEFAULT_REASONING="${CODEX_DEFAULT_REASONING:-high}"
 CODEX_PLANNING_TIMEOUT="${CODEX_PLANNING_TIMEOUT:-300}"
 CODEX_REVIEW_TIMEOUT="${CODEX_REVIEW_TIMEOUT:-180}"
+
+# Trap storage (restored per workflow run)
+CODEX__PREV_EXIT_TRAP=""
+CODEX__PREV_INT_TRAP=""
+CODEX__PREV_TERM_TRAP=""
+
+# Set traps to ensure cleanup on error/interrupt
+# Usage: codex__trap_setup "<job_id>"
+codex__trap_setup() {
+    local job_id="$1"
+    CODEX__PREV_EXIT_TRAP=$(trap -p EXIT || true)
+    CODEX__PREV_INT_TRAP=$(trap -p INT || true)
+    CODEX__PREV_TERM_TRAP=$(trap -p TERM || true)
+
+    trap 'codex_kill_job "'"$job_id"'"' EXIT
+    trap 'codex_kill_job "'"$job_id"'"; exit 130' INT
+    trap 'codex_kill_job "'"$job_id"'"; exit 143' TERM
+}
+
+# Restore traps after workflow run
+codex__trap_restore() {
+    if [[ -n "$CODEX__PREV_EXIT_TRAP" ]]; then
+        eval "$CODEX__PREV_EXIT_TRAP"
+    fi
+    if [[ -n "$CODEX__PREV_INT_TRAP" ]]; then
+        eval "$CODEX__PREV_INT_TRAP"
+    fi
+    if [[ -n "$CODEX__PREV_TERM_TRAP" ]]; then
+        eval "$CODEX__PREV_TERM_TRAP"
+    fi
+}
 
 # Check if codex-agent is available
 # Returns: "available" or "unavailable"
@@ -47,7 +79,7 @@ codex_start_planning() {
     "$CODEX_AGENT_PATH" start "$task" \
         -r "$CODEX_DEFAULT_REASONING" \
         --map \
-        -d "$workdir" 2>&1 | grep "Job started:" | awk '{print $3}'
+        -d "$workdir" 2>&1 | awk '/Job started:/ {print $3; exit}'
 }
 
 # Start a code review task with codex-agent
@@ -64,14 +96,32 @@ codex_start_review() {
 
     "$CODEX_AGENT_PATH" start "$prompt" \
         -r "$CODEX_DEFAULT_REASONING" \
-        -f "*.py" -f "*.js" -f "*.ts" \
-        -d "$workdir" 2>&1 | grep "Job started:" | awk '{print $3}'
+        -f "*.py" -f "*.js" -f "*.jsx" -f "*.html" -f "*.css" \
+        -d "$workdir" 2>&1 | awk '/Job started:/ {print $3; exit}'
+}
+
+# Start a plan validation task with codex-agent
+# Usage: codex_start_plan_validation "plan text" [working_dir]
+# Returns: job_id or empty string on failure
+codex_start_plan_validation() {
+    local plan_text="$1"
+    local workdir="${2:-$(pwd)}"
+
+    if [[ -z "$plan_text" ]]; then
+        echo ""
+        return 1
+    fi
+
+    "$CODEX_AGENT_PATH" start "Validate this implementation plan for completeness and risks:\n\n$plan_text" \
+        -r "$CODEX_DEFAULT_REASONING" \
+        --map \
+        -d "$workdir" 2>&1 | awk '/Job started:/ {print $3; exit}'
 }
 
 # Wait for a codex job to complete
 # Usage: codex_wait_for_job "job_id" [timeout_seconds]
-# Returns: "completed" or "timeout"
-# Exit code: 0 on completion, 1 on timeout
+# Returns: "completed", "failed", or "timeout"
+# Exit code: 0 on completion, 1 on timeout/failed
 codex_wait_for_job() {
     local job_id="$1"
     local timeout="${2:-$CODEX_PLANNING_TIMEOUT}"
@@ -85,24 +135,35 @@ codex_wait_for_job() {
 
     while [[ $elapsed -lt $timeout ]]; do
         local status
-        status=$("$CODEX_AGENT_PATH" status "$job_id" 2>/dev/null || echo "error")
+        if ! status=$("$CODEX_AGENT_PATH" status "$job_id" 2>&1); then
+            status="error"
+        fi
 
-        # Check if job is no longer running
-        if [[ "$status" != *"running"* && "$status" != "error" ]]; then
+        if [[ "$status" == *"Status: running"* || "$status" == *"Status: pending"* ]]; then
+            sleep "$interval"
+            elapsed=$((elapsed + interval))
+            continue
+        fi
+
+        if [[ "$status" == *"Status: failed"* ]]; then
+            echo "failed"
+            return 1
+        fi
+
+        if [[ "$status" == *"Status: completed"* ]]; then
             echo "completed"
             return 0
         fi
 
-        # Handle status command error (job may have finished)
+        # Handle status command error or unexpected output (job may have finished)
         if [[ "$status" == "error" ]]; then
-            # Double-check by trying to get output
             if "$CODEX_AGENT_PATH" output "$job_id" &>/dev/null; then
                 echo "completed"
                 return 0
             fi
         fi
 
-        sleep $interval
+        sleep "$interval"
         elapsed=$((elapsed + interval))
     done
 
@@ -145,6 +206,7 @@ codex_kill_job() {
 # Run a complete planning workflow
 # Usage: codex_run_planning "task" [workdir]
 # Returns: job output or error message
+# NOTE: Automatically kills job after getting output to free resources
 codex_run_planning() {
     local task="$1"
     local workdir="${2:-$(pwd)}"
@@ -167,21 +229,88 @@ codex_run_planning() {
         return 1
     fi
 
+    codex__trap_setup "$job_id"
+
     local wait_result
     wait_result=$(codex_wait_for_job "$job_id" "$CODEX_PLANNING_TIMEOUT")
 
-    if [[ "$wait_result" == "timeout" ]]; then
+    if [[ "$wait_result" != "completed" ]]; then
         codex_kill_job "$job_id"
-        echo "ERROR: Planning job timed out after ${CODEX_PLANNING_TIMEOUT}s"
+        codex__trap_restore
+        if [[ "$wait_result" == "timeout" ]]; then
+            echo "ERROR: Planning job timed out after ${CODEX_PLANNING_TIMEOUT}s"
+        else
+            echo "ERROR: Planning job failed"
+        fi
         return 1
     fi
 
-    codex_get_output "$job_id"
+    # Get output first, then cleanup
+    local output
+    output=$(codex_get_output "$job_id")
+
+    # CLEANUP: Kill job to free resources
+    codex_kill_job "$job_id"
+    codex__trap_restore
+
+    echo "$output"
+}
+
+# Run a complete plan validation workflow
+# Usage: codex_run_plan_validation "plan text" [workdir]
+# Returns: job output or error message
+# NOTE: Automatically kills job after getting output to free resources
+codex_run_plan_validation() {
+    local plan_text="$1"
+    local workdir="${2:-$(pwd)}"
+
+    if ! codex_is_available >/dev/null; then
+        echo "ERROR: codex-agent not available at $CODEX_AGENT_PATH"
+        return 1
+    fi
+
+    if [[ -z "$plan_text" ]]; then
+        echo "ERROR: No plan text provided"
+        return 1
+    fi
+
+    local job_id
+    job_id=$(codex_start_plan_validation "$plan_text" "$workdir")
+
+    if [[ -z "$job_id" ]]; then
+        echo "ERROR: Failed to start plan validation job"
+        return 1
+    fi
+
+    codex__trap_setup "$job_id"
+
+    local wait_result
+    wait_result=$(codex_wait_for_job "$job_id" "$CODEX_PLANNING_TIMEOUT")
+
+    if [[ "$wait_result" != "completed" ]]; then
+        codex_kill_job "$job_id"
+        codex__trap_restore
+        if [[ "$wait_result" == "timeout" ]]; then
+            echo "ERROR: Plan validation job timed out after ${CODEX_PLANNING_TIMEOUT}s"
+        else
+            echo "ERROR: Plan validation job failed"
+        fi
+        return 1
+    fi
+
+    local output
+    output=$(codex_get_output "$job_id")
+
+    codex_kill_job "$job_id"
+    codex__trap_restore
+
+    echo "$output"
 }
 
 # Run a complete review workflow
 # Usage: codex_run_review "prompt" [workdir]
 # Returns: job output or error message
+# NOTE: Automatically kills job after getting output to free resources
 codex_run_review() {
     local prompt="$1"
     local workdir="${2:-$(pwd)}"
@@ -204,16 +333,31 @@ codex_run_review() {
         return 1
     fi
 
+    codex__trap_setup "$job_id"
+
     local wait_result
     wait_result=$(codex_wait_for_job "$job_id" "$CODEX_REVIEW_TIMEOUT")
 
-    if [[ "$wait_result" == "timeout" ]]; then
+    if [[ "$wait_result" != "completed" ]]; then
         codex_kill_job "$job_id"
-        echo "ERROR: Review job timed out after ${CODEX_REVIEW_TIMEOUT}s"
+        codex__trap_restore
+        if [[ "$wait_result" == "timeout" ]]; then
+            echo "ERROR: Review job timed out after ${CODEX_REVIEW_TIMEOUT}s"
+        else
+            echo "ERROR: Review job failed"
+        fi
         return 1
     fi
 
-    codex_get_output "$job_id"
+    # Get output first, then cleanup
+    local output
+    output=$(codex_get_output "$job_id")
+
+    # CLEANUP: Kill job to free resources
+    codex_kill_job "$job_id"
+    codex__trap_restore
+
+    echo "$output"
 }
 
 # Get job status
@@ -234,5 +378,5 @@ codex_get_status() {
 # Usage: codex_list_jobs
 # Returns: list of jobs
 codex_list_jobs() {
-    "$CODEX_AGENT_PATH" list 2>/dev/null || echo "ERROR: Failed to list jobs"
+    "$CODEX_AGENT_PATH" jobs 2>/dev/null || echo "ERROR: Failed to list jobs"
 }

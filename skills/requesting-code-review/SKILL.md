@@ -53,7 +53,7 @@ This automatically:
 - Iterates fix→review cycle
 - Escalates to Claude if needed
 
-### Fallback: Claude Code-Reviewer
+### Fallback: Claude Senior Code Reviewer
 
 Use when Codex unavailable or for architectural discussions.
 
@@ -63,16 +63,13 @@ BASE_SHA=$(git rev-parse HEAD~1)  # or origin/main
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
-**2. Dispatch code-reviewer subagent:**
+**2. Invoke senior-code-reviewer skill:**
 
-Use Task tool with superpowers:code-reviewer type, fill template at `code-reviewer.md`
-
-**Placeholders:**
-- `{WHAT_WAS_IMPLEMENTED}` - What you just built
-- `{PLAN_OR_REQUIREMENTS}` - What it should do
-- `{BASE_SHA}` - Starting commit
-- `{HEAD_SHA}` - Ending commit
-- `{DESCRIPTION}` - Brief summary
+Provide:
+- What was implemented
+- Plan/requirements
+- Base/Head SHAs
+- Brief summary of changes
 
 **3. Act on feedback:**
 - Fix Critical issues immediately
@@ -90,7 +87,7 @@ You: Let me request code review before proceeding.
 BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | awk '{print $1}')
 HEAD_SHA=$(git rev-parse HEAD)
 
-[Dispatch superpowers:code-reviewer subagent]
+[Invoke senior-code-reviewer]
   WHAT_WAS_IMPLEMENTED: Verification and repair functions for conversation index
   PLAN_OR_REQUIREMENTS: Task 2 from docs/plans/deployment-plan.md
   BASE_SHA: a7981ec

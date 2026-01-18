@@ -199,6 +199,9 @@ fi
 REVIEW_OUTPUT=$(codex_get_output "$JOB_ID")
 echo "$REVIEW_OUTPUT"
 
+# CLEANUP: Kill job to free resources
+codex_kill_job "$JOB_ID"
+
 # Parse verdict
 if echo "$REVIEW_OUTPUT" | grep -q "VERDICT: PASS"; then
     echo ""
